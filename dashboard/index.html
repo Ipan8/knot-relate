@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='11' cy='11' r='6' fill='%237c3aed'/%3E%3Ccircle cx='22' cy='21' r='6' fill='%230e7490'/%3E%3Cpath d='M16 15l1 2' stroke='%231d1a16' stroke-width='2'/%3E%3C/svg%3E">
+<title>Knot — your backlog as a graph</title>
+<style>
+  :root { color-scheme: light; --bg:#f7f5f0; --card:#ffffff; --ink:#1d1a16; --mut:#6b655c;
+    --line:#e3ded4; --acc:#7c3aed; --acc2:#0e7490; --ok:#15803d; --warn:#b45309; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:28px 24px 8px; max-width:1080px; margin:0 auto; }
+  h1 { margin:0; font-size:30px; letter-spacing:-.5px; }
+  h1 span { color:var(--acc); }
+  p.sub { color:var(--mut); margin:8px 0 0; max-width:720px; line-height:1.5; }
+  main { max-width:1080px; margin:0 auto; padding:16px 24px 48px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+  .card h2 { margin:0 0 10px; font-size:16px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  input[type=text], input[type=password] { flex:1; min-width:180px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; font-size:15px; }
+  button { padding:10px 16px; border:0; border-radius:9px; background:var(--acc); color:#fff; font-size:15px; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  button:hover { filter:brightness(1.08); }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .chip { border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer; }
+  .chip:hover { border-color:var(--acc); color:var(--acc); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; }
+  .stat { border:1px solid var(--line); border-radius:10px; padding:12px; text-align:center; }
+  .stat b { display:block; font-size:26px; }
+  .stat span { color:var(--mut); font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--mut); font-weight:600; }
+  .pill { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; }
+  .pill.active { background:#dcfce7; color:var(--ok); }
+  .pill.todo { background:#fef3c7; color:var(--warn); }
+  .pill.done { background:#e0e7ff; color:#3730a3; }
+  .path { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:12px 0; }
+  .node { background:#ede9fe; border:1px solid #c4b5fd; border-radius:9px; padding:6px 10px; font-size:13px; }
+  .node.root { background:#fee2e2; border-color:#fca5a5; }
+  .arrow { color:var(--mut); }
+  #answer { white-space:pre-wrap; line-height:1.55; font-size:15px; }
+  #graph { width:100%; height:420px; border:1px solid var(--line); border-radius:10px; background:#fbf9f6; }
+  .legend { font-size:13px; color:var(--mut); margin-top:8px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:middle; }
+  .err { color:#b91c1c; }
+  .okline { color:var(--ok); font-size:14px; }
+  footer { max-width:1080px; margin:0 auto; padding:0 24px 32px; color:var(--mut); font-size:13px; line-height:1.5; }
+  code { background:#f0ece4; padding:1px 6px; border-radius:5px; font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Knot <span>— your backlog as a graph</span></h1>
+  <p class="sub">Fourteen opportunities, three wallets, five platforms — one Relate graph.
+  Every answer below is a real Cypher traversal over <code>knot.rl</code> (served live by
+  <code>relate serve</code>). No mock data, no LLM, no API key: the connections are the answer.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1 · Connect to the live graph</h2>
+    <div class="row">
+      <input type="text" id="server" value="http://127.0.0.1:7475" aria-label="Relate server URL">
+      <input type="text" id="user" value="relate" aria-label="User" style="max-width:120px">
+      <input type="password" id="token" placeholder="paste token from knot.rl.auth-token" aria-label="Token">
+      <button id="connectBtn">Connect</button>
+    </div>
+    <p id="connStatus" style="margin:10px 0 0;font-size:14px;color:var(--mut)">Not connected yet. Start the server with <code>relate serve --database knot.rl --http 7475</code>, then paste the token.</p>
+  </section>
+
+  <section class="card">
+    <h2>2 · Ask the graph</h2>
+    <div class="row">
+      <input type="text" id="question" value="What is blocking Nova Airdrop - referral bonus?" aria-label="Question">
+      <button id="askBtn">Ask</button>
+    </div>
+    <div class="chips" id="examples"></div>
+    <div id="answer" style="margin-top:14px">Connect first, then ask — or tap an example above.</div>
+    <div id="path" class="path"></div>
+  </section>
+
+  <section class="card">
+    <h2>3 · The graph, live</h2>
+    <svg id="graph" viewBox="0 0 1000 420" role="img" aria-label="Task graph"></svg>
+    <div class="legend">
+      <span><i class="dot" style="background:#7c3aed"></i>Task</span> &nbsp;
+      <span><i class="dot" style="background:#0e7490"></i>Platform</span> &nbsp;
+      <span><i class="dot" style="background:#b45309"></i>Wallet</span> &nbsp;
+      <span><i class="dot" style="background:#15803d"></i>Tag</span> &nbsp;— lines are BLOCKED_BY / USES_WALLET / ON_PLATFORM / TAGGED.
+    </div>
+    <div class="stats" id="stats" style="margin-top:14px"></div>
+  </section>
+
+  <section class="card">
+    <h2>4 · All tasks</h2>
+    <table id="tasks"><thead><tr><th>Task</th><th>Kind</th><th>Status</th><th>Reward</th><th>Deadline</th><th>Platform</th><th>Wallet</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+<footer>
+  Knot 1.0.0 · Built for the Relate by Neo4j Hackathon 2026 ("Context, Connected").
+  Graph: Relate v1.5.0 embedded database, single file <code>knot.rl</code>.
+  Sample data is fictional — replace it with <code>knot.py import tasks.csv</code>.
+  The same graph answers the same questions over MCP via <code>relate serve --mcp</code>.
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
